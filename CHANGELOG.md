@@ -1,5 +1,20 @@
 # Changelog (Hei-XiaoHu fork)
 
+## v1.13-hx.6
+
+- Xray-core v26.11.9 (uTLS/ALPS, VLESS Multiplex, XHTTP/XDRIVE transport work) plus two
+  upstream fixes that are not released yet: HTTPUpgrade no longer loses data, and a TLS Client
+  Hello split by a small MTU is sniffed instead of being treated as garbage.
+- sing-box v1.14.8 plus two upstream security fixes that are not released yet:
+  - TLS client authentication bypass in the HTTP/Trojan/TUIC inbounds and a certificate
+    hot-reload race (inbound TLS).
+  - UDP/QUIC sniffing could exhaust memory on crafted traffic.
+- sing-quic follows sing-box v1.14.8; REALITY follows xray-core v26.11.9.
+- Security: `github.com/gorilla/websocket` v1.5.4-0.20240701034025 (GO-2026-6278, weak PRNG for
+  the WebSocket mask key) and `go.opentelemetry.io/otel` v1.47.0 (GO-2026-6974). The release also
+  picks up the Go 1.27.4 standard library fixes (net/http, crypto/tls, crypto/x509, html/template)
+  that v1.13-hx.5's go1.27.0 build still carried.
+
 ## v1.13-hx.5
 
 - Xray-core v26.10.31 plus two upstream fixes that are not released yet:
