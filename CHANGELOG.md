@@ -1,5 +1,14 @@
 # Changelog (Hei-XiaoHu fork)
 
+## v1.13-hx.8
+
+- Xray-core v26.11.9: backport panic fixes for duplicate XHTTP GET requests,
+  oversized Shadowsocks UDP packets and Hysteria fragment counts above 255.
+- Update sing-box to v1.14.10 and sing-quic to its matching revision. This fixes
+  external UI ZIP path traversal and connection leaks. Check custom route and DNS
+  rule actions before upgrading: unknown fields are now rejected.
+- Update `golang.org/x/net` to v0.64.0 (GO-2026-7051 and GO-2026-7052).
+
 ## v1.13-hx.6
 
 - Xray-core v26.11.9 (uTLS/ALPS, VLESS Multiplex, XHTTP/XDRIVE transport work) plus two

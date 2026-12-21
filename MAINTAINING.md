@@ -6,7 +6,7 @@
 | 仓库 | 上游 (`upstream`) | 我们在上游之上的补丁 |
 |---|---|---|
 | [Hei-XiaoHu/Xboard-Node](https://github.com/Hei-XiaoHu/Xboard-Node) | cedar2025/Xboard-Node `dev` | 内核版本升级与适配 |
-| [Hei-XiaoHu/Xray-core](https://github.com/Hei-XiaoHu/Xray-core) | XTLS/Xray-core 发布 tag | 按用户限速 (`features/bandwidth`, `app/dispatcher/ratelimit.go`) |
+| [Hei-XiaoHu/Xray-core](https://github.com/Hei-XiaoHu/Xray-core) | XTLS/Xray-core 发布 tag | 按用户限速 (`features/bandwidth`, `app/dispatcher/ratelimit.go`)；提前合入的上游修复见下文 |
 | [Hei-XiaoHu/sing-box](https://github.com/Hei-XiaoHu/sing-box) | SagerNet/sing-box 发布 tag | UpdateUsers/UpdateRules、mieru、DynamicInboundManager、并发安全的换用户、`block_destinations`（防 SSRF） |
 | [Hei-XiaoHu/sing-quic](https://github.com/Hei-XiaoHu/sing-quic) | SagerNet/sing-quic `main` | hysteria/hysteria2/tuic 用户表原子替换 |
 | [Hei-XiaoHu/REALITY](https://github.com/Hei-XiaoHu/REALITY) | XTLS/REALITY `main` | 去掉“必须带 X25519MLKEM768”的强制检查（见下文） |
@@ -58,6 +58,11 @@ GitHub 上 Xboard-Node / Xray-core / sing-box 的 fork 父仓库是 cedar2025 �
 Go 版本跟随 Xray（目前要求 1.27）；本机 Go 较旧时命令前加 `GOTOOLCHAIN=auto`。
 
 ## 升级 Xray-core
+
+在 v26.11.9 上提前合入了 HTTPUpgrade 丢数据（#7511）、TLS 分段嗅探（#7544）、
+XHTTP 重复 GET（#7579）、Shadowsocks UDP（#7600）和 Hysteria 分片（#7591）修复。
+下次合并包含这些修复的正式版时，保留上游完整的 `proxy/hysteria/protocol_test.go`，
+确认分片边界测试仍在，并从清单移除已发布的修复。
 
 ```bash
 cd ~/桌面/proxy/Xray-core
