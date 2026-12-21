@@ -24,7 +24,7 @@ build-all: build-linux build-linux-arm64
 
 # Run tests
 test:
-	go test -v -race -count=1 ./internal/...
+	go test -v -race -count=1 ./internal/... ./cmd/xbctl
 
 # Starts real kernels and drives real clients through them (opt-in, binds ports):
 # user hot-swap under -race, QUIC auth during swaps, and SSRF protection.

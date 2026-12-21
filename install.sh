@@ -783,6 +783,9 @@ confirm_uninstall() {
 
 perform_uninstall() {
     confirm_uninstall
+    if [ -f /etc/systemd/system/xbctl-auto-update.timer ]; then
+        "$CLI_PATH" auto-update disable || return 1
+    fi
     if [ -f "$SERVICE_PATH" ]; then
         systemctl stop "$SERVICE_NAME" >/dev/null 2>&1 || true
         systemctl disable "$SERVICE_NAME" >/dev/null 2>&1 || true

@@ -1,5 +1,12 @@
 # Changelog (Hei-XiaoHu fork)
 
+## v1.13-hx.9
+
+- Add opt-in `xbctl auto-update` for stable releases from Hei-XiaoHu/Xboard-Node.
+  The systemd timer checks versions and SHA-256 digests, supports custom paths
+  and multiple services, preserves stopped services and rolls back on failed
+  restart or health checks.
+
 ## v1.13-hx.8
 
 - Xray-core v26.11.9: backport panic fixes for duplicate XHTTP GET requests,

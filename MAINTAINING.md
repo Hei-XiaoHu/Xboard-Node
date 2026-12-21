@@ -155,6 +155,12 @@ git tag -a v1.13-hx.2 -m "说明" && git push origin v1.13-hx.2
 
 发版后确认 CI 成功且该版本被标成 Latest。服务器升级：`xbctl upgrade`。CI 里的 Docker 任务只在 cedar2025 仓库运行，fork 里自动跳过。
 
+已启用 `xbctl auto-update enable` 的机器由 systemd 每 6 小时检查本 fork 的 Latest，
+随机错开最多 30 分钟。正式版需保留两种架构的节点和 xbctl 资产名及 GitHub SHA-256 digest。
+需要立即检查时用 `sudo xbctl auto-update run`，沿用已保存的路径和服务列表；
+不要对自定义安装或已停用的节点直接运行 `xbctl upgrade`。查看结果：
+`journalctl -u xbctl-auto-update.service -n 30`。详见 README。
+
 ## 注意事项
 
 - **MPTCP 默认关闭：** go.mod 里的 `godebug multipathtcp=0` 不要删（CVE-2026-98432，Go ≥ 1.24 默认给监听开 MPTCP）。

@@ -55,6 +55,36 @@ xbctl bind remove-node --panel URL --node-id 1
 xbctl service restart
 ```
 
+### Automatic updates (Linux/systemd, opt-in)
+
+```bash
+sudo xbctl auto-update enable
+xbctl auto-update status
+sudo xbctl auto-update run                 # check now using the saved settings
+sudo journalctl -u xbctl-auto-update.service -n 30
+sudo xbctl auto-update disable
+```
+
+The timer checks [this fork's Latest release](https://github.com/Hei-XiaoHu/Xboard-Node/releases/latest)
+every six hours with up to 30 minutes of jitter. Only newer `vX.Y-hx.N` or
+`vX.Y.Z-hx.N` releases are accepted. Start with a stable fork installation,
+not `dev`. The updater checks the SHA-256 digests published by GitHub and the
+downloaded versions before replacing files. Updating restarts active services
+and interrupts their connections. Inactive services stay stopped.
+
+For a custom installation, keep `xbctl` at `/usr/local/bin/xbctl` and list
+**all** systemd services sharing the node executable when enabling the timer:
+
+```bash
+sudo xbctl auto-update enable --binary /opt/example/xboard-node --services node.service,node2.service
+```
+
+The binaries and their parent directories must be root-owned and not writable by
+group or others. The updater checks the running executable and PID stability,
+and rechecks the default health endpoint if healthy before updating. A failed
+restart or health check triggers rollback. Use `auto-update run` rather than
+`upgrade` for custom paths or multiple services.
+
 ## Configuration
 
 Legacy single-panel config is fully compatible. Appending bindings auto-migrates to `instances` format. See `config.yml.example`.

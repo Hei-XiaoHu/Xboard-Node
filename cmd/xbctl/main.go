@@ -186,6 +186,8 @@ func run(args []string) error {
 		return runService(args)
 	case "upgrade":
 		return runUpgrade(args[1:])
+	case "auto-update":
+		return runAutoUpdate(args[1:])
 	case "uninstall":
 		return runUninstall(args[1:])
 	case "version", "-v", "--version":
@@ -219,6 +221,8 @@ func printUsage() {
   xbctl bind remove-node --panel URL --node-id ID
   xbctl bind remove-machine --panel URL --machine-id ID
   xbctl upgrade [--version VERSION]
+  xbctl auto-update enable [--binary PATH] [--services NAME.service,...]
+  xbctl auto-update status|run|disable
   xbctl uninstall [--purge] [--yes]
   xbctl version
 
@@ -392,6 +396,11 @@ func runUpgrade(args []string) error {
 	if err := ensureRoot("upgrade"); err != nil {
 		return err
 	}
+	lock, err := updateLock()
+	if err != nil {
+		return err
+	}
+	defer lock.Close()
 
 	version := "latest"
 	for i := 0; i < len(args); i++ {
@@ -546,6 +555,12 @@ func runUninstall(args []string) error {
 	}
 
 	var warnings []string
+
+	if fileExists(timerPath) {
+		if err := disableAutoUpdate(); err != nil {
+			return err
+		}
+	}
 
 	// Stop and disable service
 	if fileExists(serviceFilePath) {
