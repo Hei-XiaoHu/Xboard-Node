@@ -1,5 +1,11 @@
 # Changelog (Hei-XiaoHu fork)
 
+## v1.13-hx.10
+
+- Avoid a false rollback when systemd reports a `Type=simple` node running
+  before it has executed the new binary. The updater still verifies the PID,
+  executable and service health after startup.
+
 ## v1.13-hx.9
 
 - Add opt-in `xbctl auto-update` for stable releases from Hei-XiaoHu/Xboard-Node.

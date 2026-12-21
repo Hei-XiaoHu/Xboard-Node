@@ -342,12 +342,23 @@ func verifyAsset(path, digest, name, tag string) error {
 
 type replacement struct{ path, staged, backup string }
 
-func servicePID(unit, bin string) (string, error) {
+func mainPID(unit string) (string, error) {
 	out, err := exec.Command("systemctl", "show", unit, "-p", "MainPID", "--value").Output()
 	if err != nil {
 		return "", err
 	}
 	pid := strings.TrimSpace(string(out))
+	if pid == "" || pid == "0" {
+		return "", fmt.Errorf("%s has no main process", unit)
+	}
+	return pid, nil
+}
+
+func servicePID(unit, bin string) (string, error) {
+	pid, err := mainPID(unit)
+	if err != nil {
+		return "", err
+	}
 	process, err := os.Stat("/proc/" + pid + "/exe")
 	if err != nil {
 		return "", fmt.Errorf("%s: %w", unit, err)
@@ -396,7 +407,9 @@ func restartAndCheck(units []string, bin string, checkHTTP bool) error {
 	}
 	pids := make(map[string]string)
 	for _, unit := range units {
-		pid, err := servicePID(unit, bin)
+		// Type=simple announces the PID before execve. Verify the executable
+		// only after the stability window, but catch PID changes throughout.
+		pid, err := mainPID(unit)
 		if err != nil {
 			return err
 		}

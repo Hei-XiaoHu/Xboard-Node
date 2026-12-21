@@ -10,6 +10,36 @@ import (
 	"testing"
 )
 
+func TestSimpleServiceStartsBeforeExec(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("PATH", dir)
+	t.Setenv("TEST_PID", fmt.Sprint(os.Getpid()))
+	bin := filepath.Join(dir, "xboard-node")
+	t.Setenv("TEST_BIN", bin)
+	const systemctl = `#!/bin/sh
+case "$1" in
+  show) echo "$TEST_PID" ;;
+  is-active) /bin/ln -sf "/proc/$TEST_PID/exe" "$TEST_BIN" ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(dir, "systemctl"), []byte(systemctl), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(bin, nil, 0755); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := servicePID(serviceName, bin); err == nil {
+		t.Fatal("expected a transient executable mismatch")
+	}
+	if err := restartAndCheck([]string{serviceName}, bin, false); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TEST_PID", "0")
+	if _, err := mainPID(serviceName); err == nil {
+		t.Fatal("accepted missing process")
+	}
+}
+
 func TestStableUpdatePolicy(t *testing.T) {
 	for _, tt := range []struct {
 		current string
