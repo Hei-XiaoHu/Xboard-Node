@@ -150,6 +150,11 @@ func (d *LimitDispatcher) identifyAndCheck(ctx context.Context, dest net.Destina
 		nlog.Core().Debug("xray: device limit exceeded", "email", email, "ip", sourceIP)
 		return "", "", false, errors.New("device limit exceeded for " + email)
 	}
+	// Vision splice bypasses the rate limiter and only credits a bare
+	// SizeStatWriter at EOF. Keep metered downloads on the counted writer.
+	if isTCP && (si.CanSpliceCopy == 1 || si.CanSpliceCopy == 2) {
+		si.CanSpliceCopy = 3
+	}
 	return email, sourceIP, isTCP, nil
 }
 

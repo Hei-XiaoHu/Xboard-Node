@@ -1,12 +1,22 @@
 package xray
 
 import (
+	"io"
+	"net"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/cedar2025/xboard-node/internal/model"
+	"github.com/xtls/xray-core/app/dispatcher"
 	"github.com/xtls/xray-core/common/buf"
+	xnet "github.com/xtls/xray-core/common/net"
+	"github.com/xtls/xray-core/common/protocol"
+	"github.com/xtls/xray-core/common/session"
+	"github.com/xtls/xray-core/common/signal"
+	"github.com/xtls/xray-core/proxy"
 	"github.com/xtls/xray-core/transport"
+	"golang.org/x/time/rate"
 )
 
 func newTestDispatcher() *LimitDispatcher {
@@ -18,6 +28,78 @@ func newTestDispatcher() *LimitDispatcher {
 type nopReader struct{}
 
 func (nopReader) ReadMultiBuffer() (buf.MultiBuffer, error) { return nil, nil }
+
+func TestVisionLimitedDownlinkAccounting(t *testing.T) {
+	ld := newTestDispatcher()
+	x, mgr := newStatsBackedXray(t, []model.UserSpec{{ID: 38}}, ld)
+	in := &session.Inbound{
+		User:          &protocol.MemoryUser{Email: userEmail(38)},
+		Source:        xnet.TCPDestination(xnet.LocalHostIP, 1234),
+		CanSpliceCopy: 2,
+	}
+	ctx := session.ContextWithInbound(t.Context(), in)
+	ctx = session.ContextWithOutbounds(ctx, []*session.Outbound{{CanSpliceCopy: 1}})
+	if _, _, _, err := ld.identifyAndCheck(ctx, xnet.TCPDestination(xnet.LocalHostIP, 443)); err != nil {
+		t.Fatal(err)
+	}
+	// Vision promotes eligible connections after the TLS handshake.
+	if in.CanSpliceCopy == 2 {
+		in.CanSpliceCopy = 1
+	}
+
+	ln, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	pair := func() (*net.TCPConn, *net.TCPConn) {
+		t.Helper()
+		a, err := net.DialTimeout("tcp4", ln.Addr().String(), 5*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { a.Close() })
+		b, err := ln.Accept()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { b.Close() })
+		b.SetDeadline(time.Now().Add(5 * time.Second))
+		return a.(*net.TCPConn), b.(*net.TCPConn)
+	}
+	server, src := pair()
+	client, dst := pair()
+	const size = 8192
+	if _, err := server.Write(make([]byte, size)); err != nil {
+		t.Fatal(err)
+	}
+	if err := server.CloseWrite(); err != nil {
+		t.Fatal(err)
+	}
+	writer := &dispatcher.RateLimitWriter{
+		Limiter: rate.NewLimiter(125_000_000, 125_000_000),
+		Writer: &dispatcher.SizeStatWriter{
+			Counter: mustRegisterCounter(t, mgr, counterName(38, "downlink")),
+			Writer:  buf.NewWriter(dst),
+		},
+	}
+	timer := signal.CancelAfterInactivity(ctx, func() {}, time.Minute)
+	defer timer.SetTimeout(0)
+	if err := proxy.CopyRawConnIfExist(ctx, src, dst, writer, timer, nil); err != nil {
+		t.Fatal(err)
+	}
+	client.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if _, err := io.ReadFull(client, make([]byte, size)); err != nil {
+		t.Fatal(err)
+	}
+	traffic, _, _, err := x.GetUserTraffic(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := traffic[38][1]; got != size {
+		t.Fatalf("download counted = %d, want %d", got, size)
+	}
+}
 
 func TestLimitDispatcher_DeviceLimitCheck(t *testing.T) {
 	ld := newTestDispatcher()
